@@ -15,7 +15,7 @@ class HomeScreen extends StatelessWidget {
             onPressed: () {
               // TODO: вызвать BLE подключение
             },
-            child: const Text("Подключить Mi Band"),
+            child: const Text("Подключить Mi Band. Hello, I'm Samandar"),
           ),
           const StatusTile(title: "Шаги", value: "0"),
           const StatusTile(title: "Пульс", value: "--"),
