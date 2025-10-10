@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter_blue_plus/flutter_blue_plus.dart'; // ✅ Добавьте этот импорт
 import 'providers/connection_provider.dart';
 
 void main() {
@@ -13,100 +12,380 @@ void main() {
 }
 
 class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Mi Band Controller',
+      title: 'Mi Band Master',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.blue,
+          seedColor: const Color(0xFF00BCD4),
           brightness: Brightness.light,
         ),
         useMaterial3: true,
       ),
       darkTheme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.blue,
+          seedColor: const Color(0xFF00BCD4),
           brightness: Brightness.dark,
         ),
         useMaterial3: true,
       ),
       themeMode: ThemeMode.system,
-      home: HomeScreen(),
+      home: const HomeScreen(),
     );
   }
 }
 
 class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  bool _isExpanded = false;
+class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+  late AnimationController _animationController;
+  late Animation<double> _scaleAnimation;
+  int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _scaleAnimation = Tween<double>(begin: 0.95, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
+    _animationController.forward();
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Mi Band Controller'),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-        actions: [
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildAppBar(),
+            Expanded(
+              child: IndexedStack(
+                index: _selectedIndex,
+                children: [
+                  _buildDashboard(),
+                  _buildStatsScreen(),
+                  _buildSettingsScreen(),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: _buildBottomNavBar(),
+    );
+  }
+
+  Widget _buildAppBar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFF00BCD4),
+            Color(0xFF0097A7),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: const BorderRadius.only(
+          bottomLeft: Radius.circular(24),
+          bottomRight: Radius.circular(24),
+        ),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: Colors.white.withAlpha(51), // 0.2 opacity
+            child: const Icon(Icons.watch, color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Mi Band Master',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              _ConnectionStatusText(),
+            ],
+          ),
+          const Spacer(),
           IconButton(
-            icon: Icon(Icons.info_outline),
-            onPressed: _showInfoDialog,
+            icon: const Icon(Icons.notifications_none, color: Colors.white),
+            onPressed: () {},
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16),
-        child: Column(
+    );
+  }
+
+  Widget _buildDashboard() {
+    return AnimatedBuilder(
+      animation: _scaleAnimation,
+      builder: (context, child) {
+        return Transform.scale(
+          scale: _scaleAnimation.value,
+          child: const SingleChildScrollView(
+            padding: EdgeInsets.all(20),
+            child: Column(
+              children: [
+                _ConnectionCard(),
+                SizedBox(height: 20),
+                _QuickActions(),
+                SizedBox(height: 20),
+                _HealthStats(),
+                SizedBox(height: 20),
+                _DeviceInfo(),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildStatsScreen() {
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.bar_chart, size: 64, color: Colors.grey),
+          SizedBox(height: 16),
+          Text(
+            'Статистика',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: 8),
+          Text(
+            'Раздел в разработке',
+            style: TextStyle(color: Colors.grey),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSettingsScreen() {
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.settings, size: 64, color: Colors.grey),
+          SizedBox(height: 16),
+          Text(
+            'Настройки',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: 8),
+          Text(
+            'Раздел в разработке',
+            style: TextStyle(color: Colors.grey),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomNavBar() {
+    return Container(
+      margin: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        color: Theme.of(context).colorScheme.surface,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(25), // 0.1 opacity
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _buildBluetoothStatusCard(context),
-            SizedBox(height: 20),
-            _buildConnectionCard(context),
-            SizedBox(height: 20),
-            _buildFeaturesCard(context),
+            _buildNavItem(0, Icons.dashboard, 'Главная'),
+            _buildNavItem(1, Icons.bar_chart, 'Статистика'),
+            _buildNavItem(2, Icons.settings, 'Настройки'),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildBluetoothStatusCard(BuildContext context) {
+  Widget _buildNavItem(int index, IconData icon, String label) {
+    final isSelected = _selectedIndex == index;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedIndex = index;
+          _animationController.reset();
+          _animationController.forward();
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? primaryColor.withAlpha(25) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              color: isSelected ? primaryColor : Colors.grey,
+              size: 20,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                color: isSelected ? primaryColor : Colors.grey,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showSnackBar(String message, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+  }
+
+  void _showFeatureDialog(String title) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: const Text('Эта функция будет доступна после подключения Mi Band и находится в разработке.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Понятно'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConnectionStatusText extends StatelessWidget {
+  const _ConnectionStatusText({super.key});
+
+  @override
+  Widget build(BuildContext context) {
     return Consumer<ConnectionProvider>(
       builder: (context, provider, child) {
+        return Text(
+          provider.isConnected ? 'Подключено' : 'Не подключено',
+          style: TextStyle(
+            color: Colors.white.withAlpha(204), // 0.8 opacity
+            fontSize: 12,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ConnectionCard extends StatelessWidget {
+  const _ConnectionCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ConnectionProvider>(
+      builder: (context, provider, child) {
+        final isConnected = provider.isConnected;
+
         return Card(
-          elevation: 4,
-          child: Padding(
-            padding: EdgeInsets.all(16),
+          elevation: 8,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: isConnected
+                    ? const [Color(0xFF4CAF50), Color(0xFF45a049)]
+                    : const [Color(0xFF2196F3), Color(0xFF1976D2)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+            ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.bluetooth,
-                      color: _getStatusColor(provider),
-                      size: 28,
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withAlpha(51),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isConnected ? Icons.watch : Icons.watch_outlined,
+                        color: Colors.white,
+                        size: 32,
+                      ),
                     ),
-                    SizedBox(width: 12),
+                    const SizedBox(width: 16),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Статус Bluetooth',
-                            style: TextStyle(
+                            isConnected ? 'Mi Band подключен' : 'Mi Band не найден',
+                            style: const TextStyle(
+                              color: Colors.white,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
+                          const SizedBox(height: 4),
                           Text(
-                            _getStatusText(provider),
+                            isConnected
+                                ? 'Устройство готово к работе'
+                                : 'Нажмите для подключения',
                             style: TextStyle(
-                              color: Colors.grey[600],
+                              color: Colors.white.withAlpha(204),
                             ),
                           ),
                         ],
@@ -114,11 +393,37 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
-                SizedBox(height: 12),
-                LinearProgressIndicator(
-                  value: provider.isScanning ? null : 0,
-                  backgroundColor: Colors.grey[300],
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: isConnected ? Colors.red : const Color(0xFF2196F3),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () {
+                      if (isConnected) {
+                        _disconnectDevice(context, provider);
+                      } else {
+                        _scanAndConnect(context, provider);
+                      }
+                    },
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(isConnected ? Icons.link_off : Icons.search),
+                        const SizedBox(width: 8),
+                        Text(
+                          isConnected ? 'Отключить' : 'Найти устройство',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -128,79 +433,162 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildConnectionCard(BuildContext context) {
+  void _scanAndConnect(BuildContext context, ConnectionProvider provider) async {
+    try {
+      await provider.scanAndConnect();
+      _showSnackBar(context, 'Поиск Mi Band начат...', Colors.blue);
+    } catch (e) {
+      _showSnackBar(context, 'Ошибка: $e', Colors.red);
+    }
+  }
+
+  void _disconnectDevice(BuildContext context, ConnectionProvider provider) async {
+    await provider.disconnect();
+    _showSnackBar(context, 'Устройство отключено', Colors.orange);
+  }
+
+  void _showSnackBar(BuildContext context, String message, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+  }
+}
+
+class _QuickActions extends StatelessWidget {
+  const _QuickActions({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Быстрые действия',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        SizedBox(height: 16),
+        _QuickActionsGrid(),
+      ],
+    );
+  }
+}
+
+class _QuickActionsGrid extends StatelessWidget {
+  const _QuickActionsGrid({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 2,
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      children: const [
+        _ActionCard('🔔 Уведомления', Icons.notifications, Colors.orange),
+        _ActionCard('⏰ Будильник', Icons.alarm, Colors.purple),
+        _ActionCard('💓 Пульс', Icons.favorite, Colors.red),
+        _ActionCard('🎵 Музыка', Icons.music_note, Colors.green),
+      ],
+    );
+  }
+}
+
+class _ActionCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color color;
+
+  const _ActionCard(this.title, this.icon, this.color, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _showFeatureDialog(context, title),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: color.withAlpha(25),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: color, size: 24),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showFeatureDialog(BuildContext context, String title) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: const Text('Эта функция будет доступна после подключения Mi Band и находится в разработке.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Понятно'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HealthStats extends StatelessWidget {
+  const _HealthStats({super.key});
+
+  @override
+  Widget build(BuildContext context) {
     return Consumer<ConnectionProvider>(
       builder: (context, provider, child) {
         return Card(
           elevation: 4,
-          child: Padding(
-            padding: EdgeInsets.all(16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: const Padding(
+            padding: EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Управление подключением',
+                  'Статистика здоровья',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 SizedBox(height: 16),
-                if (provider.device != null) ...[
-                  ListTile(
-                    leading: Icon(Icons.watch, color: Colors.blue),
-                    title: Text('Подключенное устройство'),
-                    subtitle: Text(
-                      provider.device?.remoteId.toString() ?? 'Неизвестно',
-                      style: TextStyle(fontFamily: 'Monospace'),
-                    ),
-                  ),
-                  SizedBox(height: 10),
-                ],
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        icon: Icon(provider.isConnected
-                            ? Icons.link_off
-                            : Icons.link),
-                        label: Text(provider.isConnected
-                            ? 'Отключиться'
-                            : 'Найти Mi Band'),
-                        onPressed: () {
-                          if (provider.isConnected) {
-                            _disconnectDevice(provider);
-                          } else {
-                            _scanAndConnect(provider);
-                          }
-                        },
-                        style: FilledButton.styleFrom(
-                          backgroundColor: provider.isConnected
-                              ? Colors.red
-                              : Colors.blue,
-                          padding: EdgeInsets.symmetric(vertical: 12),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (provider.isScanning) ...[
-                  SizedBox(height: 12),
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                      SizedBox(width: 12),
-                      Text(
-                        'Поиск Mi Band...',
-                        style: TextStyle(color: Colors.blue),
-                      ),
-                    ],
-                  ),
-                ],
+                _StatsGrid(),
+                SizedBox(height: 16),
+                _ConnectionWarning(),
               ],
             ),
           ),
@@ -208,71 +596,126 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
   }
+}
 
-  Widget _buildFeaturesCard(BuildContext context) {
+class _StatsGrid extends StatelessWidget {
+  const _StatsGrid({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      mainAxisAlignment: MainAxisAlignment.spaceAround,
+      children: [
+        _StatItem('7,234', 'Шаги', Icons.directions_walk),
+        _StatItem('82', 'Пульс', Icons.favorite_border),
+        _StatItem('325', 'Ккал', Icons.local_fire_department),
+      ],
+    );
+  }
+}
+
+class _StatItem extends StatelessWidget {
+  final String value;
+  final String label;
+  final IconData icon;
+
+  const _StatItem(this.value, this.label, this.icon, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Colors.blue.withAlpha(25),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: Colors.blue, size: 20),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            color: Colors.grey,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ConnectionWarning extends StatelessWidget {
+  const _ConnectionWarning({super.key});
+
+  @override
+  Widget build(BuildContext context) {
     return Consumer<ConnectionProvider>(
       builder: (context, provider, child) {
+        if (provider.isConnected) return const SizedBox.shrink();
+
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.orange.withAlpha(25),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.info, color: Colors.orange, size: 16),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Подключите Mi Band для получения актуальных данных',
+                  style: TextStyle(
+                    color: Colors.orange,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _DeviceInfo extends StatelessWidget {
+  const _DeviceInfo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ConnectionProvider>(
+      builder: (context, provider, child) {
+        if (!provider.isConnected) return const SizedBox.shrink();
+
         return Card(
           elevation: 4,
-          child: Padding(
-            padding: EdgeInsets.all(16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: const Padding(
+            padding: EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Функции Mi Band',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        _isExpanded ? Icons.expand_less : Icons.expand_more,
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _isExpanded = !_isExpanded;
-                        });
-                      },
-                    ),
-                  ],
+                Text(
+                  'Информация об устройстве',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                if (_isExpanded) ...[
-                  SizedBox(height: 16),
-                  _buildFeatureButton(
-                    '📊 Статистика активности',
-                    Icons.analytics,
-                    provider.isConnected ? _showActivityStats : null,
-                  ),
-                  _buildFeatureButton(
-                    '⏰ Будильники',
-                    Icons.alarm,
-                    provider.isConnected ? _showAlarms : null,
-                  ),
-                  _buildFeatureButton(
-                    '🔔 Уведомления',
-                    Icons.notifications,
-                    provider.isConnected ? _showNotifications : null,
-                  ),
-                  _buildFeatureButton(
-                    '🎨 Настройки экрана',
-                    Icons.palette,
-                    provider.isConnected ? _showDisplaySettings : null,
-                  ),
-                ] else if (!provider.isConnected) ...[
-                  SizedBox(height: 8),
-                  Text(
-                    'Подключите Mi Band для доступа к функциям',
-                    style: TextStyle(
-                      color: Colors.grey,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                ],
+                SizedBox(height: 16),
+                _DeviceInfoList(),
               ],
             ),
           ),
@@ -280,164 +723,48 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
   }
+}
 
-  Widget _buildFeatureButton(String title, IconData icon, VoidCallback? onPressed) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 8),
-      child: FilledButton.icon(
-        icon: Icon(icon),
-        label: Text(title),
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: Colors.blue[50],
-          foregroundColor: Colors.blue,
-          alignment: Alignment.centerLeft,
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        ),
-      ),
-    );
-  }
+class _DeviceInfoList extends StatelessWidget {
+  const _DeviceInfoList({super.key});
 
-  Color _getStatusColor(ConnectionProvider provider) {
-    if (!provider.isBluetoothSupported) return Colors.red;
-    if (provider.adapterState == BluetoothAdapterState.off) return Colors.orange;
-    if (provider.isConnected) return Colors.green;
-    if (provider.isScanning) return Colors.blue;
-    return Colors.grey;
-  }
-
-  String _getStatusText(ConnectionProvider provider) {
-    if (!provider.isBluetoothSupported) return 'Bluetooth не поддерживается';
-    switch (provider.adapterState) {
-      case BluetoothAdapterState.on:
-        return provider.isConnected
-            ? 'Подключено к Mi Band'
-            : provider.isScanning
-            ? 'Выполняется поиск...'
-            : 'Готов к подключению';
-      case BluetoothAdapterState.off:
-        return 'Bluetooth выключен';
-      case BluetoothAdapterState.unauthorized:
-        return 'Нет разрешений Bluetooth';
-      case BluetoothAdapterState.unknown:
-      default:
-        return 'Статус неизвестен';
-    }
-  }
-
-  void _scanAndConnect(ConnectionProvider provider) async {
-    try {
-      await provider.scanAndConnect();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Поиск Mi Band начат...'),
-          backgroundColor: Colors.blue,
-        ),
-      );
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Ошибка: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  }
-
-  void _disconnectDevice(ConnectionProvider provider) async {
-    await provider.disconnect();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Устройство отключено'),
-        backgroundColor: Colors.orange,
-      ),
-    );
-  }
-
-  void _showActivityStats() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Статистика активности'),
-        content: Text('Функция в разработке...'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showAlarms() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Будильники'),
-        content: Text('Функция в разработке...'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showNotifications() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Уведомления'),
-        content: Text('Функция в разработке...'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showDisplaySettings() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Настройки экрана'),
-        content: Text('Функция в разработке...'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showInfoDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('О приложении'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ConnectionProvider>(
+      builder: (context, provider, child) {
+        return Column(
           children: [
-            Text('Mi Band Controller'),
-            SizedBox(height: 8),
-            Text('Версия 1.0.0'),
-            SizedBox(height: 8),
-            Text('Приложение для управления устройствами Mi Band через Bluetooth LE.'),
+            _InfoRow('Модель', 'Mi Band 6'),
+            _InfoRow('Батарея', '78%'),
+            _InfoRow('Версия ПО', '1.0.2.34'),
+            _InfoRow('Серийный номер', provider.device?.remoteId.toString() ?? 'N/A'),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Закрыть'),
+        );
+      },
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final String title;
+  final String value;
+
+  const _InfoRow(this.title, this.value, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(color: Colors.grey),
+          ),
+          Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.w500),
           ),
         ],
       ),

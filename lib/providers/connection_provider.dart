@@ -15,7 +15,6 @@ class ConnectionProvider with ChangeNotifier {
   StreamSubscription<List<ScanResult>>? _scanSubscription;
   StreamSubscription<BluetoothAdapterState>? _adapterStateSubscription;
 
-  // Getters
   BluetoothDevice? get device => _device;
   bool get isConnected => _isConnected;
   bool get isScanning => _isScanning;
