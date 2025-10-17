@@ -7,7 +7,6 @@ class StepData {
     required this.steps,
   });
 
-  /// Для отображения графика
   Map<String, dynamic> toJson() => {
     "time": time.toIso8601String(),
     "steps": steps,

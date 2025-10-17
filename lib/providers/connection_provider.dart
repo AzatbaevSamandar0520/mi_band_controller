@@ -1,3 +1,4 @@
+
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
@@ -15,6 +16,7 @@ class ConnectionProvider with ChangeNotifier {
   StreamSubscription<List<ScanResult>>? _scanSubscription;
   StreamSubscription<BluetoothAdapterState>? _adapterStateSubscription;
 
+  // Getters
   BluetoothDevice? get device => _device;
   bool get isConnected => _isConnected;
   bool get isScanning => _isScanning;
@@ -41,15 +43,12 @@ class ConnectionProvider with ChangeNotifier {
       _adapterState = state;
 
       if (state == BluetoothAdapterState.on) {
-        // Bluetooth включен, можно начинать сканирование
         print("Bluetooth is ON");
       } else if (state == BluetoothAdapterState.off) {
-        // Bluetooth выключен
         print("Bluetooth is OFF");
         _isScanning = false;
         _isConnected = false;
       } else if (state == BluetoothAdapterState.unauthorized) {
-        // Нет разрешений
         print("Bluetooth unauthorized");
       }
 
@@ -121,7 +120,6 @@ class ConnectionProvider with ChangeNotifier {
     });
   }
 
-  /// Останавливаем сканирование
   Future<void> stopScan() async {
     await _scanSubscription?.cancel();
     _scanSubscription = null;

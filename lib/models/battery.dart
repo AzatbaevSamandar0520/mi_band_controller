@@ -1,5 +1,5 @@
 class BatteryData {
-  final int level; // %
+  final int level;
   final DateTime time;
 
   BatteryData({

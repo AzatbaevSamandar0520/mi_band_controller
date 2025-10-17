@@ -1,4 +1,5 @@
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
+
 import 'dart:io';
 
 class BleService {
@@ -6,15 +7,12 @@ class BleService {
 
   BluetoothDevice? get connectedDevice => _connectedDevice;
 
-  /// Инициализация Bluetooth
   Future<void> initializeBluetooth() async {
-    // Проверяем поддержку Bluetooth
     if (await FlutterBluePlus.isSupported == false) {
       print("Bluetooth not supported by this device");
       return;
     }
 
-    // Обрабатываем включение/выключение Bluetooth
     var subscription = FlutterBluePlus.adapterState.listen((BluetoothAdapterState state) {
       print(state);
       if (state == BluetoothAdapterState.on) {
@@ -24,16 +22,13 @@ class BleService {
       }
     });
 
-    // Включаем Bluetooth сами, если можем
     if (Platform.isAndroid) {
       await FlutterBluePlus.turnOn();
     }
 
-    // Отменяем, чтобы предотвратить дублирование слушателей
     subscription.cancel();
   }
 
-  /// Сканирование BLE устройств
   Stream<List<ScanResult>> scanForDevices() {
     FlutterBluePlus.startScan(
       timeout: const Duration(seconds: 5),
@@ -43,19 +38,16 @@ class BleService {
     return FlutterBluePlus.scanResults;
   }
 
-  /// Подключение к устройству
   Future<void> connectToDevice(BluetoothDevice device) async {
     try {
       await device.connect(
-        license: License.commercial, // ✅ Используйте одну из доступных лицензий
+        license: License.free,
         timeout: const Duration(seconds: 15),
         autoConnect: false,
-        // mtu: 512, // Раскомментируйте если нужно (только Android)
       );
       _connectedDevice = device;
       print("✅ Подключено: ${device.remoteId}");
 
-      // Обнаруживаем сервисы после подключения
       await device.discoverServices();
       print("✅ Сервисы обнаружены");
 
@@ -65,7 +57,6 @@ class BleService {
     }
   }
 
-  /// Отключение от устройства
   Future<void> disconnect() async {
     if (_connectedDevice != null) {
       try {
@@ -79,7 +70,6 @@ class BleService {
     }
   }
 
-  /// Остановить сканирование
   Future<void> stopScan() async {
     try {
       await FlutterBluePlus.stopScan();
@@ -88,21 +78,17 @@ class BleService {
     }
   }
 
-  /// Состояние адаптера Bluetooth
   Stream<BluetoothAdapterState> get adapterState =>
       FlutterBluePlus.adapterState;
 
-  /// Проверка доступности Bluetooth
   Future<bool> get isBluetoothAvailable async {
     return await FlutterBluePlus.isAvailable;
   }
 
-  /// Проверка поддержки Bluetooth
   Future<bool> get isBluetoothSupported async {
     return await FlutterBluePlus.isSupported;
   }
 
-  /// Включить Bluetooth (только Android)
   Future<void> turnOnBluetooth() async {
     if (Platform.isAndroid && await FlutterBluePlus.isSupported) {
       await FlutterBluePlus.turnOn();

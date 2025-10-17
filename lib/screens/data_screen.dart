@@ -10,7 +10,7 @@ class DataScreen extends StatelessWidget {
       appBar: AppBar(title: const Text("Данные Mi Band")),
       body: Column(
         children: const [
-          Expanded(child: StepsChart()), // график шагов
+          Expanded(child: StepsChart()),
           Text("Пульс: -- bpm"),
           Text("Батарея: 100%"),
         ],
